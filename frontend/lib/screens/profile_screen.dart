@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'login_screen.dart';
 
+import '../providers/auth_provider.dart';
 import '../utils/app_colors.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -9,6 +11,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Data pengguna dari Laravel (GET /api/me atau POST /api/login).
+    final user = context.watch<AuthProvider>().user;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -33,9 +38,9 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            const Text(
-              'Pengguna TemuBalik',
-              style: TextStyle(
+            Text(
+              user?.name ?? 'Pengguna TemuBalik',
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
@@ -44,9 +49,9 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 6),
 
-            const Text(
-              'demo@temubalik.com',
-              style: TextStyle(color: AppColors.textSecondary),
+            Text(
+              user?.email ?? '-',
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
 
             const SizedBox(height: 30),
@@ -112,8 +117,14 @@ class ProfileScreen extends StatelessWidget {
                         child: const Text('Batal'),
                       ),
                       TextButton(
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(dialogContext);
+
+                          // POST /api/logout lalu hapus token lokal.
+                          await context.read<AuthProvider>().logout();
+
+                          if (!context.mounted) return;
+
                           Navigator.pushAndRemoveUntil(
                             context,
                             MaterialPageRoute(

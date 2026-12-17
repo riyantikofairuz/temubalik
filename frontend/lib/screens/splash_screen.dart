@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/auth_provider.dart';
 import '../utils/app_colors.dart';
 import 'login_screen.dart';
+import 'main_navigation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,18 +17,27 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _navigateToLogin();
+    _checkSessionAndNavigate();
   }
 
-  Future<void> _navigateToLogin() async {
-    await Future.delayed(const Duration(seconds: 2));
+  Future<void> _checkSessionAndNavigate() async {
+    final authProvider = context.read<AuthProvider>();
+
+    // Tetap tampilkan splash minimal 2 detik sambil memvalidasi token
+    // tersimpan melalui GET /api/me.
+    await Future.wait([
+      Future.delayed(const Duration(seconds: 2)),
+      authProvider.checkAuthStatus(),
+    ]);
 
     if (!mounted) return;
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => const LoginScreen(),
+        builder: (context) => authProvider.isAuthenticated
+            ? const MainNavigationScreen()
+            : const LoginScreen(),
       ),
     );
   }
@@ -64,10 +77,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const Text(
               'Temukan kembali barang berhargamu',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.white70,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.white70),
             ),
           ],
         ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../utils/app_colors.dart';
 import 'main_navigation_screen.dart';
 
@@ -18,31 +20,64 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   @override
+  void initState() {
+    super.initState();
+
+    // Tampilkan pesan dari pemeriksaan sesi sebelumnya (misalnya token
+    // kedaluwarsa atau server tidak dapat dihubungi) menggunakan SnackBar
+    // yang sama dengan pesan login.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final authProvider = context.read<AuthProvider>();
+      final message = authProvider.errorMessage;
+
+      if (message != null) {
+        authProvider.clearError();
+        _showError(message);
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _login() {
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.lost),
+    );
+  }
+
+  Future<void> _login() async {
+    final authProvider = context.read<AuthProvider>();
+
+    // Mencegah request ganda saat tombol ditekan berulang kali.
+    if (authProvider.isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     final email = _emailController.text.trim().toLowerCase();
     final password = _passwordController.text;
 
-    // Akun dummy untuk pengujian
-    if (email == 'demo@temubalik.com' && password == '123456') {
+    final success = await authProvider.login(email: email, password: password);
+
+    if (!mounted) return;
+
+    if (success) {
+      // Password tidak disimpan; kosongkan field setelah berhasil.
+      _passwordController.clear();
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Email atau password salah.'),
-          backgroundColor: AppColors.lost,
-        ),
-      );
+      final message = authProvider.errorMessage ?? 'Email atau password salah.';
+      authProvider.clearError();
+      _showError(message);
     }
   }
 
