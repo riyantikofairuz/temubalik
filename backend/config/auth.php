@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\TemubalikUser;
 use App\Models\User;
 
 return [
@@ -42,6 +43,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'temubalik_users',
+        ],
     ],
 
     /*
@@ -65,6 +71,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'temubalik_users' => [
+            'driver' => 'eloquent',
+            'model' => TemubalikUser::class,
         ],
 
         // 'users' => [
